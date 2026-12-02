@@ -45,6 +45,25 @@ public class Game {
         if (!board.canDropIn(column)) {
             throw new IllegalArgumentException("Column " + (column + 1) + " is not available");
         }
+        Move move = applyMove(column);
+        listeners.forEach(listener -> listener.onMovePlayed(this, move));
+        if (status.isOver()) {
+            listeners.forEach(listener -> listener.onGameOver(this));
+        }
+    }
+
+    public GameMemento createMemento() {
+        return new GameMemento(getMoveHistory().stream().map(Move::column).toList());
+    }
+
+    public void restore(GameMemento memento) {
+        if (!history.isEmpty() || status.isOver()) {
+            throw new IllegalStateException("Only a new game can be restored");
+        }
+        memento.columns().forEach(this::applyMove);
+    }
+
+    private Move applyMove(int column) {
         Player mover = getCurrentPlayer();
         DropDiscCommand command = new DropDiscCommand(board, column, mover.getDisc());
         command.execute();
@@ -59,11 +78,7 @@ public class Game {
         } else {
             currentPlayerIndex = 1 - currentPlayerIndex;
         }
-
-        listeners.forEach(listener -> listener.onMovePlayed(this, move));
-        if (status.isOver()) {
-            listeners.forEach(listener -> listener.onGameOver(this));
-        }
+        return move;
     }
 
     public boolean undoLastMove() {

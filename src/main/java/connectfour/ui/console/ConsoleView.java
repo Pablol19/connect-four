@@ -5,6 +5,7 @@ import connectfour.model.Disc;
 import connectfour.model.Game;
 import connectfour.model.GameListener;
 import connectfour.model.Move;
+import connectfour.player.Player;
 
 import java.io.PrintStream;
 
@@ -53,12 +54,7 @@ public class ConsoleView implements GameListener {
     }
 
     static String describeResult(Game game) {
-        return switch (game.getStatus()) {
-            case WON -> game.getWinner().map(winner -> winner + " wins!").orElse("Game over");
-            case DRAW -> "It's a draw: the board is full.";
-            case ABANDONED -> "Game abandoned.";
-            case IN_PROGRESS -> "Game in progress";
-        };
+        return game.getStatus().describe(game.getWinner().map(Player::toString).orElse("Nobody"));
     }
 
     public static String render(Board board) {

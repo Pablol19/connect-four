@@ -1,31 +1,44 @@
 # Connect Four
 
-CSCI 4448/5448 project – Pablo Roig
+CSCI 4448/5448 project - Pablo Roig
 
-Connect Four in Java. Human vs human or human vs computer (easy, medium, hard), with undo and move history. Right now it runs in the console; the Swing GUI and saving games are next.
+Connect Four for the console, written in Java. You can play against a friend or against the computer (easy, medium or hard). You can undo moves, see the move history, and if you quit in the middle of a game it gets saved so you can keep playing later.
 
-## Run
+## How to run
+
+You need JDK 25.
 
 ```
-./gradlew run
-./gradlew test
+./gradlew -q --console=plain run
 ```
 
-On Windows use `gradlew.bat`. In the game type a column (1-7), `u` to undo, `h` for history or `q` to quit.
+(On Windows it's `gradlew.bat`.)
 
-## Design patterns
+During the game type a column number (1-7) to drop a disc. Other commands:
+- `u` undo
+- `h` show the move history
+- `q` save and quit
 
-- **Strategy** – `MoveStrategy` with `RandomStrategy` (easy), `GreedyStrategy` (medium) and `MinimaxStrategy` (hard). `ComputerPlayer` just calls the strategy it was given.
-- **Command** – each move is a `DropDiscCommand` with `execute()`/`undo()`, stored in `CommandHistory`. Used for undo and the move history.
-- **Observer** – `Game` notifies `GameListener`s when a move is played or undone and when the game ends. `ConsoleView` is a listener, so the model doesn't depend on the UI (the GUI will be another listener).
-- **Factory Method** – each `Difficulty` creates its own strategy with `createStrategy()`, so there's no switch on the difficulty.
+The game is saved in `saves/game.properties`. Next time you run it, the menu lets you resume it.
 
-## OO principles
+## Tests and coverage
 
-- Classes depend on interfaces: `Player`, `MoveStrategy`, `WinDetector`, `HumanInput`, `GameListener`.
-- Polymorphism: the game loop calls `takeTurn()` on the current player without checking if it's a human or the computer.
-- Dependency injection through constructors (`Game`, `ComputerPlayer`, `HumanPlayer`, strategies). Objects are wired in `Main`.
+```
+./gradlew check
+```
 
-## Tests
+This runs the JUnit tests and JaCoCo. The build fails if less than 50% of the methods in the model code are tested (the console UI and `Main` don't count). The report ends up in `build/reports/jacoco/test/html/index.html`.
 
-JUnit 5 tests in `src/test`: board rules, horizontal/vertical/diagonal wins, draw, turns, undo, listeners and the AI (takes a win, blocks a win).
+## Patterns
+
+- **Strategy**: the computer's difficulty. `MoveStrategy` has three versions: `RandomStrategy` (easy), `GreedyStrategy` (medium) and `MinimaxStrategy` (hard). `ComputerPlayer` uses whichever one it gets.
+- **Command**: every move is a `DropDiscCommand` with `execute()` and `undo()`. They're kept in `CommandHistory`, which is how undo and the history work.
+- **Observer**: `Game` tells its `GameListener`s when a move is played, undone or the game ends. `ConsoleView` prints the board and `AutoSaver` saves the game, so `Game` doesn't know about either of them.
+- **Factory Method**: each `Difficulty` creates its own strategy with `createStrategy()`, so there's no switch on the difficulty.
+- **Memento**: `Game.createMemento()` saves the moves played into a `GameMemento`, and `Game.restore()` replays them to load a game.
+
+## Other things
+
+- Dependency injection: objects get what they need through the constructor and everything is created in `Main`. That makes testing easy: the tests use a fake player, a fake strategy and an in-memory save.
+- Coding to interfaces: `Player`, `MoveStrategy`, `WinDetector`, `HumanInput`, `GameListener`, `GameRepository`.
+- Polymorphism: the game just calls `takeTurn()` on whoever's turn it is, human or computer. The console commands and menu options are stored in a map/list instead of a long if-else.

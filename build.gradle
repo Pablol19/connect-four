@@ -1,9 +1,10 @@
 plugins {
     id 'application'
+    id 'jacoco'
 }
 
 group = 'connectfour'
-version = '0.1.0'
+version = '1.0.0'
 
 repositories {
     mavenCentral()
@@ -13,6 +14,12 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 
 application {
@@ -28,4 +35,40 @@ tasks.named('test') {
     testLogging {
         events 'passed', 'skipped', 'failed'
     }
+    finalizedBy 'jacocoTestReport'
+}
+
+jacoco {
+    toolVersion = '0.8.14'
+}
+
+// Only the core code is measured: the UI and the wiring in Main are left out.
+def coreClasses = files(sourceSets.main.output.classesDirs.files.collect {
+    fileTree(dir: it, exclude: ['connectfour/ui/**', 'connectfour/Main*'])
+})
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    classDirectories.setFrom(coreClasses)
+    reports {
+        csv.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn 'test'
+    classDirectories.setFrom(coreClasses)
+    violationRules {
+        rule {
+            limit {
+                counter = 'METHOD'
+                value = 'COVEREDRATIO'
+                minimum = 0.50
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'jacocoTestCoverageVerification'
 }
